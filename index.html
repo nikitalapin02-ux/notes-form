@@ -83,6 +83,8 @@ const OPTIONS={mood:["хорошее","ровное","грустное","раз�
  topic:["деньги","быт","планы","родные","внимание","усталость","другое"],outcome:["помирились","остыли без разговора","висит"]};
 const MAX_TEXT=280,MAX_BYTES=4000;
 const tg=window.Telegram&&Telegram.WebApp,$=id=>document.getElementById(id);
+// С кнопки клавиатуры Telegram не передаёт initData, поэтому узнаём его по платформе
+const inTelegram=!!(tg&&tg.platform&&tg.platform!=='unknown');
 const params=new URLSearchParams(location.hash.slice(1));
 const iso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
 const valid=s=>/^\d{4}-\d{2}-\d{2}$/.test(s||'');
@@ -125,12 +127,12 @@ function payload(){
 const fail=m=>{$('error').textContent=m;$('error').scrollIntoView({block:'center',behavior:'smooth'});tg&&tg.HapticFeedback&&tg.HapticFeedback.notificationOccurred('error')};
 function save(){let data;try{data=JSON.stringify(payload())}catch(e){return fail(e.message)}
  if(new TextEncoder().encode(data).length>MAX_BYTES)return fail('Слишком много текста за раз. Сократи ответы.');
- if(!tg||!tg.initData)return fail('Открой форму кнопкой «📝 Записать» в боте.');
- tg.sendData(data)}
+ if(!inTelegram)return fail('Открой форму кнопкой «📝 Записать» в боте.');
+ try{tg.sendData(data)}catch(e){fail('Не получилось отправить. Открой форму кнопкой «📝 Записать» внизу чата с ботом.')}}
 function setMode(m){mode=m;$('day').hidden=m!=='day';$('fight').hidden=m!=='fight';$('tabDay').setAttribute('aria-selected',String(m==='day'));$('tabFight').setAttribute('aria-selected',String(m==='fight'));$('error').textContent=''}
 $('tabDay').onclick=()=>setMode('day');$('tabFight').onclick=()=>setMode('fight');
 if(pendingId){$('pending').hidden=false;$('pendingTitle').textContent=`Ссора ${human(pendingId.slice(0,10))}: чем закончилась?`}
-if(tg&&tg.initData){tg.ready();tg.expand();tg.MainButton.setText('Сохранить');tg.MainButton.onClick(save);tg.MainButton.show()}
+if(inTelegram){tg.ready();tg.expand();tg.MainButton.setText('Сохранить');tg.MainButton.onClick(save);tg.MainButton.show()}
 else{$('save').hidden=false;$('save').onclick=save}
 </script>
 </body>
