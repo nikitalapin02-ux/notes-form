@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' https://telegram.org; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex">
 <title>Записать</title>
-<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script src="telegram-web-app.js"></script>
 <style>
 :root{--bg:var(--tg-theme-bg-color,#fff);--ink:var(--tg-theme-text-color,#17211e);--soft:var(--tg-theme-hint-color,#5f6b67);
  --accent:var(--tg-theme-button-color,#2570c4);--on-accent:var(--tg-theme-button-text-color,#fff);--card:var(--tg-theme-secondary-bg-color,#f1f3f2);--danger:var(--tg-theme-destructive-text-color,#c0392b)}
@@ -84,7 +84,8 @@ const OPTIONS={mood:["хорошее","ровное","грустное","раз�
 const MAX_TEXT=280,MAX_BYTES=4000;
 const tg=window.Telegram&&Telegram.WebApp,$=id=>document.getElementById(id);
 // С кнопки клавиатуры Telegram не передаёт initData, поэтому узнаём его по платформе
-const inTelegram=!!(tg&&tg.platform&&tg.platform!=='unknown');
+const inTelegram=!!(tg&&((tg.platform&&tg.platform!=='unknown')||window.TelegramWebviewProxy||window.external&&'notify' in window.external));
+const why=!window.Telegram?'скрипт Telegram не загрузился':`платформа ${tg.platform||'не определена'}`;
 const params=new URLSearchParams(location.hash.slice(1));
 const iso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
 const valid=s=>/^\d{4}-\d{2}-\d{2}$/.test(s||'');
@@ -127,8 +128,8 @@ function payload(){
 const fail=m=>{$('error').textContent=m;$('error').scrollIntoView({block:'center',behavior:'smooth'});tg&&tg.HapticFeedback&&tg.HapticFeedback.notificationOccurred('error')};
 function save(){let data;try{data=JSON.stringify(payload())}catch(e){return fail(e.message)}
  if(new TextEncoder().encode(data).length>MAX_BYTES)return fail('Слишком много текста за раз. Сократи ответы.');
- if(!inTelegram)return fail('Открой форму кнопкой «📝 Записать» в боте.');
- try{tg.sendData(data)}catch(e){fail('Не получилось отправить. Открой форму кнопкой «📝 Записать» внизу чата с ботом.')}}
+ if(!inTelegram)return fail(`Открой форму кнопкой «📝 Записать» в боте. (${why})`);
+ try{tg.sendData(data)}catch(e){fail(`Не получилось отправить. Открой форму кнопкой «📝 Записать» внизу чата с ботом. (${e.message||e})`)}}
 function setMode(m){mode=m;$('day').hidden=m!=='day';$('fight').hidden=m!=='fight';$('tabDay').setAttribute('aria-selected',String(m==='day'));$('tabFight').setAttribute('aria-selected',String(m==='fight'));$('error').textContent=''}
 $('tabDay').onclick=()=>setMode('day');$('tabFight').onclick=()=>setMode('fight');
 if(pendingId){$('pending').hidden=false;$('pendingTitle').textContent=`Ссора ${human(pendingId.slice(0,10))}: чем закончилась?`}
