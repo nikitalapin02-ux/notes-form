@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' https://telegram.org; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<title>Записать</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+:root{--bg:var(--tg-theme-bg-color,#fff);--ink:var(--tg-theme-text-color,#17211e);--soft:var(--tg-theme-hint-color,#5f6b67);
+ --accent:var(--tg-theme-button-color,#2570c4);--on-accent:var(--tg-theme-button-text-color,#fff);--card:var(--tg-theme-secondary-bg-color,#f1f3f2);--danger:var(--tg-theme-destructive-text-color,#c0392b)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text",Roboto,sans-serif;-webkit-text-size-adjust:100%}
+.wrap{padding:16px 16px calc(24px + env(safe-area-inset-bottom));max-width:560px;margin:0 auto}
+.tabs{display:grid;grid-template-columns:1fr 1fr;background:var(--card);border-radius:12px;padding:3px;margin-bottom:20px}
+.tabs button{border:0;background:none;color:var(--ink);font:inherit;font-weight:600;min-height:44px;border-radius:9px}
+.tabs button[aria-selected=true]{background:var(--bg);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+fieldset{border:0;margin:0 0 20px;padding:0;min-width:0}
+legend,.label{font-weight:650;font-size:15px;margin-bottom:8px;padding:0;display:block}
+legend small,.label small{font-weight:400;color:var(--soft)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips button{border:1px solid color-mix(in srgb,var(--soft) 35%,transparent);background:var(--bg);color:var(--ink);font:inherit;font-size:15px;
+ border-radius:999px;padding:8px 14px;min-height:44px;line-height:1.2;text-align:left}
+.chips button[aria-pressed=true]{font-weight:650;background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+textarea{width:100%;font:inherit;color:var(--ink);background:var(--card);border:1px solid color-mix(in srgb,var(--soft) 30%,transparent);border-radius:12px;padding:10px 12px;min-height:76px;resize:vertical}
+textarea:focus{outline:none;border-color:var(--accent)}
+.count{display:block;text-align:right;font-size:13px;color:var(--soft);margin-top:4px}
+.pending{background:var(--card);border-radius:14px;padding:16px;margin-bottom:22px}
+.pending textarea{background:var(--bg)}
+.pending h2{font-size:17px;margin:0 0 4px}.pending p{margin:0 0 14px;color:var(--soft)}
+details{margin:0 0 20px}
+summary{font-weight:650;cursor:pointer;min-height:40px;display:flex;align-items:center;color:var(--accent)}
+details[open] summary{margin-bottom:12px}
+.save{width:100%;border:0;border-radius:12px;background:var(--accent);color:var(--on-accent);font:inherit;font-weight:650;min-height:50px;margin-top:4px}
+.note{color:var(--soft);font-size:14px;margin:12px 0 0}
+.error{color:var(--danger);font-weight:600;margin:0 0 12px}.error:empty{display:none}
+[hidden]{display:none!important}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+</style>
+</head>
+<body>
+<div class="wrap">
+ <section class="pending" id="pending" hidden>
+  <h2 id="pendingTitle"></h2><p>Сутки прошли, самое время записать итог.</p>
+  <fieldset><legend>Чем закончилось</legend><div class="chips" data-name="outcome" data-single></div></fieldset>
+  <div class="field" data-text="worked" data-label="Что помогло"></div>
+  <div class="field" data-text="differently" data-label="Что сделаю иначе"></div>
+ </section>
+ <div class="tabs" role="tablist"><button role="tab" id="tabDay" aria-selected="true">Как она сегодня</button><button role="tab" id="tabFight" aria-selected="false">Ссора</button></div>
+ <form id="day" autocomplete="off">
+  <fieldset><legend>День</legend><div class="chips" data-name="date" data-single data-required></div></fieldset>
+  <fieldset><legend>Настроение</legend><div class="chips" data-name="mood" data-single></div></fieldset>
+  <fieldset><legend>Силы</legend><div class="chips" data-name="energy" data-single></div></fieldset>
+  <fieldset><legend>Тело</legend><div class="chips" data-name="body" data-single></div></fieldset>
+  <fieldset><legend>Контакт</legend><div class="chips" data-name="contact" data-single></div></fieldset>
+  <fieldset><legend>Тяга к сладкому</legend><div class="chips" data-name="sweet" data-single></div></fieldset>
+  <fieldset><legend>Что сегодня сработало <small>можно несколько</small></legend><div class="chips" data-name="helped"></div></fieldset>
+  <div class="field" data-text="note" data-label="Заметка" data-hint="по желанию"></div>
+ </form>
+ <form id="fight" autocomplete="off" hidden>
+  <fieldset><legend>Когда</legend><div class="chips" data-name="date" data-single data-required></div></fieldset>
+  <fieldset><legend>Тема</legend><div class="chips" data-name="topic" data-single></div></fieldset>
+  <div class="field" data-text="cause" data-label="Повод" data-hint="с чего началось"></div>
+  <div class="field" data-text="essence" data-label="Суть" data-hint="о чём был спор на самом деле"></div>
+  <div class="field" data-text="me" data-label="Как я себя повёл"></div>
+  <div class="field" data-text="her" data-label="Её реакция"></div>
+  <details><summary>Уже закончилось?</summary>
+   <fieldset><legend>Чем закончилось</legend><div class="chips" data-name="outcome" data-single></div></fieldset>
+   <div class="field" data-text="worked" data-label="Что помогло"></div>
+   <div class="field" data-text="differently" data-label="Что сделаю иначе"></div>
+  </details>
+ </form>
+ <p class="error" id="error" role="alert"></p>
+ <button class="save" id="save" type="button" hidden>Сохранить</button>
+ <p class="note" id="note">Запись уйдёт в бот и сохранится у тебя на Mac. На этой странице ничего не хранится.</p>
+</div>
+<script>
+const OPTIONS={mood:["хорошее","ровное","грустное","раздражённое","плаксивое"],energy:["бодрая","обычная","уставшая","без сил"],
+ body:["не болит","немного тянет","сильно болит","голова или грудь"],contact:["тянулась ко мне","ровно","хотела побыть одна"],
+ sweet:["нет","обычная","сильная"],helped:["сладкое","сюрприз","тишина","помощь по дому","разговор","йога или тепло","ничего","не пробовал"],
+ topic:["деньги","быт","планы","родные","внимание","усталость","другое"],outcome:["помирились","остыли без разговора","висит"]};
+const MAX_TEXT=280,MAX_BYTES=4000;
+const tg=window.Telegram&&Telegram.WebApp,$=id=>document.getElementById(id);
+const params=new URLSearchParams(location.hash.slice(1));
+const iso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const valid=s=>/^\d{4}-\d{2}-\d{2}$/.test(s||'');
+const today=valid(params.get('d'))?params.get('d'):iso(new Date());
+const shift=(s,n)=>{const d=new Date(s+'T12:00:00');d.setDate(d.getDate()+n);return iso(d)};
+const human=s=>new Date(s+'T12:00:00').toLocaleDateString('ru-RU',{day:'numeric',month:'long'});
+const pendingId=/^\d{4}-\d{2}-\d{2}-\d{1,4}$/.test(params.get('f')||'')?params.get('f'):null;
+OPTIONS.date=[today,shift(today,-1),shift(today,-2)];
+const dateLabel=v=>v===today?'Сегодня':v===shift(today,-1)?'Вчера':human(v);
+let mode='day';
+
+const EXCLUSIVE=['ничего','не пробовал'];
+function press(b,on){b.setAttribute('aria-pressed',String(on))}
+function pick(box,b){const all=[...box.querySelectorAll('button')],on=b.getAttribute('aria-pressed')!=='true';
+ if('required' in box.dataset){all.forEach(x=>press(x,x===b))}
+ else if('single' in box.dataset){all.forEach(x=>press(x,x===b&&on))}
+ else{press(b,on);if(on)all.forEach(x=>x!==b&&(EXCLUSIVE.includes(b.dataset.value)||EXCLUSIVE.includes(x.dataset.value))&&press(x,false))}
+ $('error').textContent='';tg&&tg.HapticFeedback&&tg.HapticFeedback.selectionChanged()}
+for(const box of document.querySelectorAll('.chips')){
+ const name=box.dataset.name,single='single' in box.dataset;
+ for(const value of OPTIONS[name]){const b=document.createElement('button');b.type='button';b.textContent=name==='date'?dateLabel(value):value;b.dataset.value=value;b.setAttribute('aria-pressed','false');
+  b.onclick=()=>pick(box,b);box.append(b)}
+ if(name==='date'){const night=new Date().getHours()<5&&!params.get('d');box.children[night?1:0].setAttribute('aria-pressed','true')}}
+for(const f of document.querySelectorAll('.field')){const id='t-'+f.closest('form,section').id+'-'+f.dataset.text;
+ const label=document.createElement('label');label.className='label';label.htmlFor=id;label.textContent=f.dataset.label+' ';
+ if(f.dataset.hint){const s=document.createElement('small');s.textContent=f.dataset.hint;label.append(s)}
+ const area=document.createElement('textarea');area.id=id;area.maxLength=MAX_TEXT;area.rows=2;area.dataset.name=f.dataset.text;
+ const count=document.createElement('span');count.className='count';count.textContent=`0 из ${MAX_TEXT}`;area.oninput=()=>{count.textContent=`${area.value.length} из ${MAX_TEXT}`;$('error').textContent=''};
+ f.append(label,area,count);f.style.marginBottom='20px'}
+
+function collect(root){const data={};
+ root.querySelectorAll('.chips').forEach(box=>{const picked=[...box.querySelectorAll('[aria-pressed=true]')].map(b=>b.dataset.value);
+  if('single' in box.dataset){if(picked[0])data[box.dataset.name]=picked[0]}else data[box.dataset.name]=picked});
+ root.querySelectorAll('textarea').forEach(a=>{if(a.value.trim())data[a.dataset.name]=a.value.trim()});return data}
+function payload(){
+ const end=pendingId&&collect($('pending'));
+ if(end&&(end.outcome||end.worked||end.differently)){if(!end.outcome)throw Error('Выбери, чем закончилось.');return{t:'fight_end',id:pendingId,...end}}
+ if(mode==='day'){const d=collect($('day'));if(!['mood','energy','body','contact','sweet','note'].some(k=>d[k])&&!d.helped.length)throw Error('Отметь хотя бы одно.');return{t:'day',...d}}
+ const f=collect($('fight'));if(!f.cause&&!f.essence)throw Error('Напиши хотя бы повод или суть.');return{t:'fight',...f}}
+const fail=m=>{$('error').textContent=m;$('error').scrollIntoView({block:'center',behavior:'smooth'});tg&&tg.HapticFeedback&&tg.HapticFeedback.notificationOccurred('error')};
+function save(){let data;try{data=JSON.stringify(payload())}catch(e){return fail(e.message)}
+ if(new TextEncoder().encode(data).length>MAX_BYTES)return fail('Слишком много текста за раз. Сократи ответы.');
+ if(!tg||!tg.initData)return fail('Открой форму кнопкой «📝 Записать» в боте.');
+ tg.sendData(data)}
+function setMode(m){mode=m;$('day').hidden=m!=='day';$('fight').hidden=m!=='fight';$('tabDay').setAttribute('aria-selected',String(m==='day'));$('tabFight').setAttribute('aria-selected',String(m==='fight'));$('error').textContent=''}
+$('tabDay').onclick=()=>setMode('day');$('tabFight').onclick=()=>setMode('fight');
+if(pendingId){$('pending').hidden=false;$('pendingTitle').textContent=`Ссора ${human(pendingId.slice(0,10))}: чем закончилась?`}
+if(tg&&tg.initData){tg.ready();tg.expand();tg.MainButton.setText('Сохранить');tg.MainButton.onClick(save);tg.MainButton.show()}
+else{$('save').hidden=false;$('save').onclick=save}
+</script>
+</body>
+</html>
